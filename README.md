@@ -1,9 +1,10 @@
 # EKS with Terraform and Terragrunt
 
 This repository keeps reusable Terraform modules in `modules/vpc` and
-`modules/eks-cluster`. The production root module in `live/production` composes
-them, and Terragrunt provides S3 remote state configuration. The VPC and EKS
-resources remain in the same production state.
+`modules/eks-cluster`. Production deploys them as separate Terragrunt units in
+`live/production/vpc` and `live/production/eks-cluster`. Each unit has its own
+S3 remote state; the EKS unit reads the VPC ID and private subnet IDs through a
+Terragrunt dependency.
 
 The VPC module creates public and private subnets. The EKS module accepts an
 existing VPC ID and private subnet IDs, then creates an EKS cluster, a managed
@@ -53,19 +54,31 @@ Provide matching public and private subnet CIDR lists; each pair uses one
 Availability Zone, and at least two pairs are required. The module selects the
 first matching number of available Availability Zones in the region.
 
-Then deploy the production unit:
+Deploy the VPC first, then the EKS cluster:
 
 ```sh
-cd live/production
+cd live/production/vpc
+terragrunt init
+terragrunt plan
+terragrunt apply
+
+cd ../eks-cluster
 terragrunt init
 terragrunt plan
 terragrunt apply
 ```
 
+Destroy in the reverse order: EKS first, then VPC. Each unit's state key is
+derived from its path, so they can be planned, applied, and managed
+independently.
+
+If you already deployed from the previous `live/production` configuration, do
+not apply either new unit until you have backed up and migrated the existing
+combined state into the two new state keys. Applying with empty new states can
+create duplicate infrastructure.
+
 The add-on versions use `most_recent = true`, selecting the latest version
-compatible with the chosen Kubernetes version. The S3 state key is derived from
-the unit path, so additional environment directories can use the shared root
-configuration without sharing state.
+compatible with the chosen Kubernetes version.
 
 The example uses one NAT gateway to reduce cost. Set
 `VPC_SINGLE_NAT_GATEWAY="false"` to use one NAT gateway per Availability Zone
