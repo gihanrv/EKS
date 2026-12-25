@@ -9,8 +9,8 @@ output "cluster_endpoint" {
 }
 
 output "vpc_id" {
-  description = "VPC ID created for the cluster."
-  value       = module.vpc.vpc_id
+  description = "VPC ID used by the cluster."
+  value       = var.vpc_id
 }
 
 output "configure_kubectl" {

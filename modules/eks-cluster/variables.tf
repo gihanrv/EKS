@@ -17,3 +17,13 @@ variable "cluster_endpoint_public_access_cidrs" {
   description = "CIDR blocks allowed to reach the public Kubernetes API endpoint."
   type        = list(string)
 }
+
+variable "vpc_id" {
+  description = "ID of the VPC in which to create the EKS cluster."
+  type        = string
+}
+
+variable "private_subnet_ids" {
+  description = "Private subnet IDs used by the EKS cluster and control plane."
+  type        = list(string)
+}

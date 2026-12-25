@@ -1,11 +1,13 @@
 # EKS with Terraform and Terragrunt
 
-This repository keeps the reusable EKS Terraform module in `modules/eks-cluster`
-and the production deployment configuration in `live/production`. Terragrunt
-provides the S3 remote state configuration shared by deployment environments.
+This repository keeps reusable Terraform modules in `modules/vpc` and
+`modules/eks-cluster`. The production root module in `live/production` composes
+them, and Terragrunt provides S3 remote state configuration. The VPC and EKS
+resources remain in the same production state.
 
-The module creates a VPC with public and private subnets, an EKS cluster, a
-managed node group, and these EKS managed add-ons:
+The VPC module creates public and private subnets. The EKS module accepts an
+existing VPC ID and private subnet IDs, then creates an EKS cluster, a managed
+node group, and these EKS managed add-ons:
 
 - Amazon VPC CNI
 - CoreDNS
@@ -37,12 +39,19 @@ export AWS_REGION="us-east-1"
 export EKS_CLUSTER_NAME="production-eks"
 export EKS_CLUSTER_VERSION="1.XX"
 export EKS_API_ALLOWED_CIDRS="203.0.113.10/32"
+export VPC_CIDR="10.0.0.0/16"
+export VPC_PRIVATE_SUBNET_CIDRS="10.0.0.0/20,10.0.16.0/20,10.0.32.0/20"
+export VPC_PUBLIC_SUBNET_CIDRS="10.0.48.0/20,10.0.64.0/20,10.0.80.0/20"
+export VPC_SINGLE_NAT_GATEWAY="true"
 ```
 
 `EKS_CLUSTER_VERSION` must be a version currently supported by EKS in
 `AWS_REGION`. Replace the example API endpoint CIDR with your admin or VPN
 public IP range; do not expose the Kubernetes API endpoint to the world.
 `TG_STATE_BUCKET` must already exist in `TG_STATE_REGION`.
+Provide matching public and private subnet CIDR lists; each pair uses one
+Availability Zone, and at least two pairs are required. The module selects the
+first matching number of available Availability Zones in the region.
 
 Then deploy the production unit:
 
@@ -58,6 +67,7 @@ compatible with the chosen Kubernetes version. The S3 state key is derived from
 the unit path, so additional environment directories can use the shared root
 configuration without sharing state.
 
-The example uses one NAT gateway to reduce cost. For higher availability,
-configure one NAT gateway per Availability Zone. Review AWS costs before
-applying; EKS, EC2, NAT gateways, and related resources incur charges.
+The example uses one NAT gateway to reduce cost. Set
+`VPC_SINGLE_NAT_GATEWAY="false"` to use one NAT gateway per Availability Zone
+for higher availability. Review AWS costs before applying; EKS, EC2, NAT
+gateways, and related resources incur charges.
