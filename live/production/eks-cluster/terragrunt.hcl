@@ -2,8 +2,19 @@ include "root" {
   path = find_in_parent_folders()
 }
 
+terraform {
+  source = "../../../modules/eks-cluster"
+}
+
 dependency "vpc" {
   config_path = "../vpc"
+
+  mock_outputs = {
+    vpc_id             = "vpc-00000000000000000"
+    private_subnet_ids = ["subnet-00000000000000000", "subnet-00000000000000001"]
+  }
+
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
 
 inputs = {
