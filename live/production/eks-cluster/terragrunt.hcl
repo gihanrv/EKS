@@ -2,10 +2,6 @@ include "root" {
   path = find_in_parent_folders()
 }
 
-terraform {
-  source = "../../../modules/eks-cluster"
-}
-
 dependency "vpc" {
   config_path = "../vpc"
 

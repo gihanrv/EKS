@@ -10,9 +10,8 @@ The root Terragrunt configuration supplies the shared AWS region and cluster
 name, and generates the Terraform version and AWS provider configuration for
 both units.
 
-The live units point directly to their reusable Terraform modules with
-`terraform.source`; they do not contain wrapper `.tf` files. Terraform module
-and output definitions remain only under `modules/`.
+The live units use thin Terraform wrapper files to call their reusable modules.
+This keeps the module addresses stable without Terraform `moved` blocks.
 
 The VPC module creates public and private subnets. The EKS module accepts an
 existing VPC ID and private subnet IDs, then creates an EKS cluster, a managed
@@ -80,10 +79,11 @@ Destroy in the reverse order: EKS first, then VPC. Each unit's state key is
 derived from its path, so they can be planned, applied, and managed
 independently.
 
-If you already deployed from the previous `live/production` configuration, do
-not apply either new unit until you have backed up and migrated the existing
-combined state into the two new state keys. Applying with empty new states can
-create duplicate infrastructure.
+If you already deployed from an earlier configuration, back up and migrate
+the existing state into the VPC and EKS state keys before applying. Each
+unit's state must contain resources at the addresses used by its wrapper
+configuration; applying against an empty or mismatched state can create
+duplicate infrastructure.
 
 The add-on versions use `most_recent = true`, selecting the latest version
 compatible with the chosen Kubernetes version.
