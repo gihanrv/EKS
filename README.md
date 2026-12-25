@@ -6,6 +6,10 @@ This repository keeps reusable Terraform modules in `modules/vpc` and
 S3 remote state; the EKS unit reads the VPC ID and private subnet IDs through a
 Terragrunt dependency.
 
+The root Terragrunt configuration supplies the shared AWS region and cluster
+name, and generates the Terraform version and AWS provider configuration for
+both units.
+
 The VPC module creates public and private subnets. The EKS module accepts an
 existing VPC ID and private subnet IDs, then creates an EKS cluster, a managed
 node group, and these EKS managed add-ons:
