@@ -1,7 +1,11 @@
-# EKS cluster with Terraform
+# EKS with Terraform and Terragrunt
 
-This configuration creates a VPC with public and private subnets, an EKS cluster,
-an EKS managed node group, and these EKS managed add-ons:
+This repository keeps the reusable EKS Terraform module in `modules/eks-cluster`
+and the production deployment configuration in `live/production`. Terragrunt
+provides the S3 remote state configuration shared by deployment environments.
+
+The module creates a VPC with public and private subnets, an EKS cluster, a
+managed node group, and these EKS managed add-ons:
 
 - Amazon VPC CNI
 - CoreDNS
@@ -15,32 +19,45 @@ require additional IAM permissions, cluster settings, or workload configuration.
 
 ## Prerequisites
 
-- Terraform 1.5 or later
-- AWS credentials with permissions to create EKS, IAM, EC2/VPC, and related
-  resources
-- AWS CLI and an AWS-supported Kubernetes version in the selected region
+- Terraform 1.10 or later
+- A compatible Terragrunt installation
+- AWS CLI and credentials with permissions to create EKS, IAM, EC2/VPC, and
+  related resources
+- An existing S3 bucket for Terraform state. Enable bucket versioning, default
+  encryption, and S3 Block Public Access.
 
-## Configure and apply
+## Configure and deploy
 
-1. Copy `terraform.tfvars.example` to `terraform.tfvars`.
-2. Set `kubernetes_version` to an EKS-supported Kubernetes version for the
-   selected region. Replace the example endpoint CIDR with your admin or VPN
-   public IP range; do not leave the Kubernetes API endpoint open to the world.
-3. Run:
+Export the deployment settings and replace the example values:
 
-   ```sh
-   terraform init
-   terraform fmt -check
-   terraform validate
-   terraform plan
-   terraform apply
-   ```
+```sh
+export TG_STATE_BUCKET="your-globally-unique-terraform-state-bucket"
+export TG_STATE_REGION="us-east-1"
+export AWS_REGION="us-east-1"
+export EKS_CLUSTER_NAME="production-eks"
+export EKS_CLUSTER_VERSION="1.XX"
+export EKS_API_ALLOWED_CIDRS="203.0.113.10/32"
+```
 
-The add-on versions use `most_recent = true`, so Terraform selects the latest
-version compatible with the selected EKS Kubernetes version.
+`EKS_CLUSTER_VERSION` must be a version currently supported by EKS in
+`AWS_REGION`. Replace the example API endpoint CIDR with your admin or VPN
+public IP range; do not expose the Kubernetes API endpoint to the world.
+`TG_STATE_BUCKET` must already exist in `TG_STATE_REGION`.
 
-The example uses a single NAT gateway to reduce cost. For higher availability,
+Then deploy the production unit:
+
+```sh
+cd live/production
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+The add-on versions use `most_recent = true`, selecting the latest version
+compatible with the chosen Kubernetes version. The S3 state key is derived from
+the unit path, so additional environment directories can use the shared root
+configuration without sharing state.
+
+The example uses one NAT gateway to reduce cost. For higher availability,
 configure one NAT gateway per Availability Zone. Review AWS costs before
 applying; EKS, EC2, NAT gateways, and related resources incur charges.
-
-After applying, use the `configure_kubectl` output to configure `kubectl`.
