@@ -10,6 +10,10 @@ The root Terragrunt configuration supplies the shared AWS region and cluster
 name, and generates the Terraform version and AWS provider configuration for
 both units.
 
+The live units point directly to their reusable Terraform modules with
+`terraform.source`; they do not contain wrapper `.tf` files. Terraform module
+and output definitions remain only under `modules/`.
+
 The VPC module creates public and private subnets. The EKS module accepts an
 existing VPC ID and private subnet IDs, then creates an EKS cluster, a managed
 node group, and these EKS managed add-ons:

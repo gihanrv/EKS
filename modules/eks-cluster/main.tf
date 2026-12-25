@@ -9,6 +9,26 @@ terraform {
   }
 }
 
+moved {
+  from = module.eks.module.eks
+  to   = module.eks
+}
+
+moved {
+  from = module.eks.aws_iam_role.ebs_csi
+  to   = aws_iam_role.ebs_csi
+}
+
+moved {
+  from = module.eks.aws_iam_role_policy_attachment.ebs_csi
+  to   = aws_iam_role_policy_attachment.ebs_csi
+}
+
+moved {
+  from = module.eks.aws_eks_pod_identity_association.ebs_csi
+  to   = aws_eks_pod_identity_association.ebs_csi
+}
+
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 20.0"
